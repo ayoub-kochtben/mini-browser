@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data:; frame-src * data:;">
+<title>Mini Browser</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ------------------------------------------------------------ onglets --- -->
+<div id="tabstrip">
+  <button id="newtab" title="Nouvel onglet (Ctrl+T)">+</button>
+</div>
+
+<!-- ------------------------------------------------------------ barre --- -->
+<div id="toolbar">
+  <button class="nav" id="back" title="Reculer (Alt+←)">←</button>
+  <button class="nav" id="fwd" title="Avancer (Alt+→)">→</button>
+  <button class="nav" id="reload" title="Recharger (F5)">⟳</button>
+  <button class="nav" id="home" title="Page d'accueil">⌂</button>
+  <div id="urlwrap">
+    <span id="lock">—</span>
+    <input id="url" spellcheck="false" placeholder="Entre une URL ou une recherche, puis Entrée">
+  </div>
+  <div class="pill" id="pxpill" title="Proxy d'interception local">
+    <span class="dot"></span><span id="pxtxt">proxy…</span>
+  </div>
+  <div class="pill" id="ipill" title="Interception : clique pour changer de mode">
+    ⏸ <b id="itxt">Interception : off</b><span class="badge-count" id="icount" hidden>0</span>
+  </div>
+  <button class="pill" id="panelbtn" title="Afficher/masquer le panneau (F12)">▾ Panneau</button>
+</div>
+
+<!-- ------------------------------------------------------------ pages --- -->
+<div id="stack">
+  <div id="views">
+    <div id="blank">
+      <div>
+        <h2>Mini Browser</h2>
+        <p>Navigue normalement : tout le trafic passe par le proxy local et apparaît dans l'historique.<br>
+        Active l'<b>Interception</b> pour geler une requête et modifier sa méthode, ses en-têtes ou son corps.</p>
+        <p style="margin-top:14px">Nouvel onglet <code>Ctrl+T</code> · Panneau <code>F12</code> ·
+           Barre d'adresse <code>Ctrl+L</code> · Recharger <code>F5</code></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="grip" title="Glisser pour redimensionner"></div>
+
+  <!-- ---------------------------------------------------------- panneau --- -->
+  <div id="panel">
+    <div id="paneltabs">
+      <button data-v="history" class="on">Historique</button>
+      <button data-v="intercept">Interception <span class="badge-count" id="icount2" hidden>0</span></button>
+      <button data-v="cache">Cache</button>
+      <button data-v="repeater">Repeater</button>
+      <button data-v="settings">Réglages</button>
+      <span class="sp"></span>
+      <span class="mini" id="panelstat"></span>
+      <button data-act="max-panel" title="Agrandir / réduire le panneau (F11)">⤢</button>
+      <button data-act="toggle-panel" title="Masquer le panneau (F12)">▾</button>
+    </div>
+
+    <div id="panelbody">
+
+      <!-- ------------------------------------------------------ historique -->
+      <div class="view on" id="v-history">
+        <div class="rowbar">
+          <input type="text" id="hq" class="wide" placeholder="Filtrer : URL, méthode, statut, type…">
+          <label><input type="checkbox" id="h-int"> interceptés</label>
+          <label><input type="checkbox" id="h-mod"> modifiés</label>
+          <label><input type="checkbox" id="h-cache"> cache</label>
+          <span class="sp"></span>
+          <span class="viewmodes" data-group="hmode">
+            <button data-m="table" title="Tableau seul">▤</button>
+            <button data-m="both" class="on" title="Tableau + détail">◫</button>
+            <button data-m="detail" title="Détail seul">▣</button>
+          </span>
+          <button class="btn" id="h-repeater">↪ Repeater</button>
+          <button class="btn" id="h-curl">Copier curl</button>
+          <button class="btn" id="h-har">Export HAR</button>
+          <button class="btn danger" id="h-clear">Vider</button>
+        </div>
+        <div class="vsplit" id="hsplit">
+          <div class="tablewrap" id="htablewrap">
+            <table id="htable">
+              <colgroup>
+                <col style="width:48px"><col style="width:96px"><col style="width:96px">
+                <col style="width:16%"><col><col style="width:62px">
+                <col style="width:48px"><col style="width:8%"><col style="width:74px">
+                <col style="width:74px"><col style="width:92px"><col style="width:15%">
+                <col style="width:64px">
+              </colgroup>
+              <thead><tr>
+                <th>#</th><th>Heure</th><th>Méthode</th><th>Hôte</th><th>Chemin</th>
+                <th>Statut</th><th>Ver.</th><th>Type</th><th class="num">Taille</th>
+                <th class="num">Durée</th><th>Cache</th><th>État</th><th></th>
+              </tr></thead>
+              <tbody><tr><td colspan="13" class="empty">Aucun flux pour l'instant — navigue dans un onglet.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="vgrip" id="hgrip" title="Glisser pour redimensionner"></div>
+          <div class="split" id="hdetail">
+            <div class="pane">
+              <h3>Requête <span class="sp"></span>
+                <span class="subtabs" data-group="hreq">
+                  <button data-t="raw" class="on">Reçue du navigateur</button>
+                  <button data-t="sent">Envoyée au serveur</button>
+                  <button data-t="info">Infos</button>
+                </span>
+              </h3>
+              <pre class="out" id="hreq">Sélectionne une ligne de l'historique.</pre>
+              <pre class="out" id="hsent" hidden></pre>
+              <div class="kv" id="hreqinfo" hidden></div>
+            </div>
+            <div class="pane">
+              <h3>Réponse <span class="sp"></span>
+                <span class="subtabs" data-group="hres">
+                  <button data-t="raw" class="on">Brut</button>
+                  <button data-t="render">Rendu</button>
+                  <button data-t="info">Chrono &amp; cache</button>
+                </span>
+              </h3>
+              <pre class="out" id="hres"></pre>
+              <div class="renderwrap" id="hrenderwrap" hidden>
+                <div class="renderbar" id="hrenderbar"></div>
+                <iframe class="render" id="hrender" sandbox=""></iframe>
+              </div>
+              <div class="kv" id="hresinfo" hidden></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ----------------------------------------------------- interception -->
+      <div class="view" id="v-intercept">
+        <div class="rowbar">
+          <label>Mode
+            <select id="imode">
+              <option value="off">off — tout passe</option>
+              <option value="request">requêtes</option>
+              <option value="response">réponses</option>
+              <option value="both">requêtes + réponses</option>
+            </select>
+          </label>
+          <span class="sp"></span>
+          <button class="btn" id="i-fwdall">Tout transmettre</button>
+          <button class="btn danger" id="i-dropall">Tout abandonner</button>
+        </div>
+        <div style="flex:1;display:flex;min-height:0">
+          <div id="iq">
+            <div class="rowbar" style="border-bottom:1px solid var(--line)">
+              <b style="font-size:11.5px;color:var(--mut)">FILE D'ATTENTE</b>
+              <span class="sp"></span><span class="mini" id="iqn">0</span>
+            </div>
+            <div class="list" id="iqlist">
+              <div class="empty">Rien n'est gelé.<br><br>Choisis un mode ci-dessus,
+                puis charge une page : la requête s'arrêtera ici.</div>
+            </div>
+          </div>
+          <div class="pane" style="flex:1;border-right:0">
+            <h3><span id="ititle">Éditeur</span><span class="sp"></span>
+              <span class="mini" id="imeta"></span>
+            </h3>
+            <div class="note info" id="inote" hidden></div>
+            <div class="rowbar">
+              <select id="imethod" title="Méthode : liste complète, mais le champ reste libre dans le texte brut"></select>
+              <select id="iversion" title="Version envoyée vers le serveur"></select>
+              <label title="Écrire les octets exacts du message, sans recalcul de Content-Length">
+                <input type="checkbox" id="iexact"> octets exacts
+              </label>
+              <label title="Transmettre puis repasser l'interception sur off">
+                <input type="checkbox" id="istop"> puis off
+              </label>
+              <span class="sp"></span>
+              <button class="btn" id="i-torep" disabled>↪ Repeater</button>
+              <button class="btn acc" id="i-fwd" disabled>▶ Transmettre</button>
+              <button class="btn danger" id="i-drop" disabled>✕ Abandonner</button>
+            </div>
+            <textarea id="iraw" spellcheck="false"
+              placeholder="Le message gelé apparaîtra ici — modifie la ligne de requête, les en-têtes ou le corps, puis Transmettre (Ctrl+Entrée)."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- ----------------------------------------------------------- cache -->
+      <div class="view" id="v-cache">
+        <div class="tiles" id="ctiles"></div>
+        <div class="rowbar">
+          <label><input type="checkbox" id="cenabled"> cache activé</label>
+          <label><input type="checkbox" id="crespect"> respecter Cache-Control</label>
+          <label><input type="checkbox" id="cforce"> forcer le stockage (labo)</label>
+          <span class="sp"></span>
+          <button class="btn" id="c-open">📁 Ouvrir le dossier</button>
+          <button class="btn" id="c-repeater" disabled title="Charger une requête conditionnelle (If-None-Match / If-Modified-Since) dans le Repeater">↪ Repeater</button>
+          <button class="btn" id="c-reveal" disabled>Révéler le fichier</button>
+          <button class="btn" id="c-del" disabled>Supprimer l'entrée</button>
+          <button class="btn" id="c-inval">Tout invalider</button>
+          <button class="btn danger" id="c-clear">Vider le cache</button>
+          <span class="viewmodes" data-group="cmode">
+            <button data-m="table" title="Tableau seul">▤</button>
+            <button data-m="both" class="on" title="Tableau + détail">◫</button>
+            <button data-m="detail" title="Détail seul">▣</button>
+          </span>
+        </div>
+        <div class="vsplit" id="csplit">
+        <div class="tablewrap" id="ctablewrap">
+          <table id="ctable">
+            <thead><tr>
+              <th>URL</th><th>Statut</th><th>Type</th><th class="num">Taille</th>
+              <th class="num">Âge</th><th class="num">TTL</th><th>État</th>
+              <th class="num">Hits</th><th class="num">Reval.</th>
+              <th class="num">Fetch</th><th class="num">Gagné</th><th>Durée de vie</th><th></th>
+            </tr></thead>
+            <tbody><tr><td colspan="13" class="empty">Cache vide.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="vgrip" id="cgrip" title="Glisser pour redimensionner"></div>
+        <div class="split" id="cdetail">
+          <div class="pane"><h3>Métadonnées de l'entrée</h3><div class="kv" id="cmeta">
+            Sélectionne une entrée.</div></div>
+          <div class="pane">
+            <h3>Réponse stockée <span class="sp"></span>
+              <span class="subtabs" data-group="cres">
+                <button data-t="raw" class="on">Brut</button>
+                <button data-t="render">Rendu</button>
+              </span>
+            </h3>
+            <pre class="out" id="cbody"></pre>
+            <div class="renderwrap" id="crenderwrap" hidden>
+              <div class="renderbar" id="crenderbar"></div>
+              <iframe class="render" id="crender" sandbox=""></iframe>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- -------------------------------------------------------- repeater -->
+      <div class="view" id="v-repeater">
+        <div class="rowbar">
+          <select id="rmethod" title="Méthode — réécrit la ligne de requête"></select>
+          <select id="rversion" title="Version parlée au serveur — réécrit la ligne de requête"></select>
+          <label title="Envoyer les octets exacts : aucun recalcul de Content-Length, aucune normalisation">
+            <input type="checkbox" id="rexact"> octets exacts
+          </label>
+          <span class="divider"></span>
+          <select id="rscheme"><option>https</option><option>http</option></select>
+          <input type="text" id="rhost" class="wide" placeholder="example.com" style="max-width:230px">
+          <input type="number" id="rport" value="443" style="width:76px">
+          <span class="sp"></span>
+          <button class="btn" id="r-clearhist" title="Vider la liste des envois">⌫ Envois</button>
+          <button class="btn acc" id="r-send">▶ Envoyer <span class="kbd">Ctrl+↵</span></button>
+        </div>
+        <div class="note info" id="rhint"></div>
+        <div class="sendstrip" id="rhist">
+          <span class="hintline">Les envois de cette session apparaîtront ici —
+            clique pour recharger la requête et sa réponse.
+            Depuis l'<b>Historique</b> ou l'<b>Interception</b>, le bouton ↪ envoie une requête ici.</span>
+        </div>
+        <div class="split" style="flex:1">
+          <div class="pane">
+            <h3>Requête brute (modifiable) <span class="sp"></span>
+              <span class="mini" id="rtarget"></span>
+            </h3>
+            <textarea id="rraw" spellcheck="false">GET / HTTP/1.1
+Host: example.com
+User-Agent: MiniBrowser/1.0
+Accept: */*
+
+</textarea>
+          </div>
+          <div class="pane">
+            <h3><span id="rstat" class="mini">Réponse</span><span class="sp"></span>
+              <span class="subtabs" data-group="rres">
+                <button data-t="raw" class="on">Réponse</button>
+                <button data-t="sent">Envoyé</button>
+                <button data-t="render">Rendu</button>
+              </span>
+            </h3>
+            <pre class="out" id="rres">Prêt. La réponse brute s'affichera ici.</pre>
+            <pre class="out" id="rsent" hidden></pre>
+            <div class="renderwrap" id="rrenderwrap" hidden>
+              <div class="renderbar" id="rrenderbar"></div>
+              <iframe class="render" id="rrender" sandbox=""></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- -------------------------------------------------------- réglages -->
+      <div class="view" id="v-settings">
+        <div class="settings" id="settings"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+# Generated at runtime: local CA, disk cache, settings, debug trace.
+data/
+*.log
+
+# Raccourci Windows local
+*.lnk
