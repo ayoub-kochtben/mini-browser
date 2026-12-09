@@ -602,8 +602,12 @@ class MiniProxy extends EventEmitter {
 
     // ---- 7. answer the browser --------------------------------------------
     const totalMs = Date.now() - t0;
+    const fromCache = cacheStatus === 'revalide' && !modified;
     this.history.update(flow.id, {
-      status, statusMessage,
+      // revalidated by the server (304) -> history shows 304, browser gets the stored body
+      status: fromCache ? 304 : status,
+      statusMessage: fromCache ? 'Not Modified' : statusMessage,
+      servedStatus: status,
       responseHeaders: resHeaders,
       responseBody: this.history.keepBody(resBody).body,
       responseBodyKept: this.history.keepBody(resBody).kept,
@@ -648,9 +652,12 @@ class MiniProxy extends EventEmitter {
       ttl: this.cache.ttlOf(hit.entry),
       savedMs: Math.max(0, (hit.entry.fetchMs || 0) - servedMs),
     });
+    // History shows 304: the page came from the cache, nothing was re-downloaded.
+    // The browser itself still receives the stored status + body (servedStatus).
     this.history.update(flow.id, {
-      status: hit.entry.status,
-      statusMessage: hit.entry.statusMessage,
+      status: 304,
+      statusMessage: 'Not Modified',
+      servedStatus: hit.entry.status,
       upstreamVersion: hit.entry.httpVersion || 'HTTP/1.1',
       responseHeaders: hit.entry.headers,
       responseBody: this.history.keepBody(hit.body).body,
