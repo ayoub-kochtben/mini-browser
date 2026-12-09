@@ -1,7 +1,7 @@
 # Mini Browser — ce qui a été demandé et comment c'est fait
 
 Ce document reprend **chaque point demandé** et explique le mécanisme qui le
-réalise, avec le fichier et la fonction correspondants. Le `README.md` explique
+réalise, avec le fichier et la fonction correspondants. Le `GUIDE.md` explique
 comment *utiliser* l'outil ; celui-ci explique comment il *fonctionne*.
 
 ---
