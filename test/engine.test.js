@@ -321,6 +321,8 @@ function viaProxyTls(proxyPort, host, port, pathname, caPem) {
     const second = await viaProxy(proxyPort, base + '/gzip');
     assert.strictEqual(second.headers['x-minibrowser-cache'], 'HIT');
     assert.strictEqual(second.body, 'texte-compresse-lisible', 'le hit sert le corps decompresse');
+    const hitFlow = history.list().find((f) => f.target === '/gzip');
+    assert.strictEqual(hitFlow.status, 304, 'historique: un hit du cache s affiche en 304');
   });
 
   await test('cache: no-store n\'est pas stocke', async () => {
@@ -339,6 +341,8 @@ function viaProxyTls(proxyPort, host, port, pathname, caPem) {
     assert.strictEqual(r.headers['x-minibrowser-cache'], 'REVALIDATED');
     assert.match(r.body, /cacheable-body/);
     assert.ok(cache.entries.get(entry.key).revalidations >= 1);
+    const flow = history.list().find((f) => f.target === '/cacheable');
+    assert.strictEqual(flow.status, 304, 'historique: une revalidation s affiche en 304');
   });
 
   await test('cache: vidage du dossier', async () => {
