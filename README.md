@@ -54,6 +54,4 @@ npm test               # optional: engine tests
 
 ---
 
-Full documentation: [GUIDE.md](GUIDE.md) (features, panels, limits) ·
-[EXPLICATIONS.md](EXPLICATIONS.md) (internals).
-Only use it on sites you own or are authorized to test.
+
